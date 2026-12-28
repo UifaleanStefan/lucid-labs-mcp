@@ -33,6 +33,7 @@ Vedeți imagini în chat și filmul se descarcă? Totul merge. Dacă nu, trimite
 - Scrie la fiecare material dacă are voie: «yes» sau «only…» (doar cu o condiție). Condiția e obligatorie.
 - **Unde scrie «NOT ON SALE YET» (nu se vinde încă): «în curând» e voie; fără preț, fără link, fără dată, fără «comandă». Întrebați-l pe Ștefan înainte de fiecare postare.**
 - Nu scrieți niciodată «Disney» sau «ca la Disney» și nu faceți aluzii la filmele lor. La Cartea junglei folosim doar numele din cartea veche.
+- Unde scrie «ENDING» (finalul poveștii): doar pentru cine a văzut deja filmul, niciodată ca teaser.
 - Părerile clienților: doar prenumele, cuvânt cu cuvânt. Dacă e tradusă, scrieți «tradus».
 - Clipurile filmate de familii: doar pe Instagram și Facebook, pe paginile noastre. Luați linkul chiar înainte de postare: familia își poate retrage acordul.
 - Oamenii din filmele-exemplu și prezentatorii sunt inventați: nu îi numiți niciodată «clienți».

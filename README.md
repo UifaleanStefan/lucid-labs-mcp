@@ -99,7 +99,7 @@ What Claude does, in this order:
 | `post_results` | What went out on our channels, and which ads sold best | `post_results(days: 14)` |
 
 The rules in short: only material that `media_search` finds · read «may be posted» on each card · never anything a customer sent or bought ·
-products marked «not on sale yet»: «coming soon» is fine, no price, no link, no date, and ask Ștefan before each post · never the name of another company · switch on the «made with AI» setting of the app.
+clips marked «ENDING» are never a teaser · products marked «not on sale yet»: «coming soon» is fine, no price, no link, no date, and ask Ștefan before each post · never the name of another company · switch on the «made with AI» setting of the app.
 The whole guide, in Romanian: **[GHID-POSTARI.md](GHID-POSTARI.md)**.
 
 ## Ask about the business

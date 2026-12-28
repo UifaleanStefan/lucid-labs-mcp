@@ -10,7 +10,7 @@ export interface Item {
   spoken?: { lang: string; text: string };   // what the voice says
   music?: string; people: string; source: string; licence: string; ai: boolean;
   season: 'any' | 'christmas' | 'newyear'; until?: string;
-  may: 'yes' | 'only' | 'no'; condition?: string; approved: boolean; sale?: string[];   // sale: a hero story that is open, in these countries only
+  may: 'yes' | 'only' | 'no'; condition?: string; approved: boolean; sale?: string[]; ending?: boolean;   // sale: a hero story that is open, in these countries only
   formats: Fmt[]; strip?: string; scenes?: [number, number][]; added: string;
 }
 let cache: { at: number; items: Item[] } = { at: 0, items: [] };

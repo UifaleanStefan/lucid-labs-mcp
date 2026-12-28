@@ -9,7 +9,8 @@ import { tool } from './registry.js';
 
 const DAY = 86_400;
 const HERO_RULE = 'NOT ON SALE YET: teaser only. «Coming soon» is allowed; no price, no link, no date, no «order». Never write «Disney» or «like Disney», no hint at a studio film. Ask Stefan before each post.';
-const permission = (i: Item) => (i.product === 'hero' && !i.sale?.length ? `only as a teaser. ${HERO_RULE}` : i.may === 'yes' ? 'yes' : `only: ${i.condition}`);
+const ENDING = 'ENDING: only for people who have seen the film, not as a teaser';
+const permission = (i: Item) => (i.ending ? `only: ${ENDING}. ${i.sale?.length ? i.condition : 'The film is not on sale yet, so do not post it now'}` : i.product === 'hero' && !i.sale?.length ? `only as a teaser. ${HERO_RULE}` : i.may === 'yes' ? 'yes' : `only: ${i.condition}`);
 const card = (i: Item) => ({
   id: i.id, kind: i.kind, product: i.product, title: i.title, shows: i.shows, language: i.langs.join(', ') || 'no speech, fits every country',
   words_on_the_picture: i.text, formats: i.formats.map((f) => `${f.shape}${f.sec ? ` ${Math.round(f.sec)} s` : ''} (${f.small ? `${f.smallMb} MB small, ` : ''}${f.mb} MB)`).join(' · '),
@@ -80,7 +81,8 @@ tool({
       const hay = fold([i.title, i.shows, i.tags.join(' '), i.kind, i.product].join(' ')), said = fold(i.spoken?.text || '');
       let s = lang && i.langs.includes(lang) ? 1.5 : 0;
       for (const x of w) { const g = SYN.find((y) => y.includes(x)) || [x]; if (g.some((y) => hay.includes(y))) s += 3; else if (g.some((y) => said.includes(y))) s += 1; }
-      return { i, s, hit: !w.length || s >= 1 && (lang && i.langs.includes(lang) ? s > 1.5 : true) };
+      if (i.ending) s -= 0.5;   // what gives the ending away comes after the rest
+      return { i, s, hit: !w.length || s >= 0.5 && (lang && i.langs.includes(lang) ? s > 1.5 : true) };
     }).filter((x) => x.hit).sort((x, y) => y.s - x.s);
     const out = scored.slice(0, lim).map((x) => card(x.i));
     const hidden = pool.length - now.length;
