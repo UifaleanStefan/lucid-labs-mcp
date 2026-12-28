@@ -8,7 +8,7 @@ import { linkFor, store } from '../organic/store.js';
 import { tool } from './registry.js';
 
 const DAY = 86_400;
-const HERO_RULE = 'NOT ON SALE YET: teaser only, no price, no link, no «order». Ask Stefan before each post.';
+const HERO_RULE = 'NOT ON SALE YET: teaser only. «Coming soon» is allowed; no price, no link, no date, no «order». Never write «Disney» or «like Disney», no hint at a studio film. Ask Stefan before each post.';
 const permission = (i: Item) => (i.product === 'hero' && !i.sale?.length ? `only as a teaser. ${HERO_RULE}` : i.may === 'yes' ? 'yes' : `only: ${i.condition}`);
 const card = (i: Item) => ({
   id: i.id, kind: i.kind, product: i.product, title: i.title, shows: i.shows, language: i.langs.join(', ') || 'no speech, fits every country',
@@ -140,10 +140,16 @@ tool({
 });
 
 // ── make_post ──
+/** minutes until a post is ready, from the last twenty real ones (two minutes when there are none yet) */
+async function aboutMinutes(id?: string): Promise<number> {
+  const r = await appQuery(`SELECT (SELECT coalesce(avg(s),120) FROM (SELECT extract(epoch FROM done_at-started_at) s FROM organic_jobs WHERE state='ready' ORDER BY done_at DESC LIMIT 20) x)::float AS one,
+    (SELECT count(*) FROM organic_jobs WHERE state IN ('waiting','running') AND at < coalesce((SELECT at FROM organic_jobs WHERE id=$1), now()))::int AS ahead`, [id ?? '']);
+  return Math.max(2, Math.ceil(((r.rows[0].ahead + 1) * r.rows[0].one) / 60) + 1);
+}
 const TEXT = z.object({ text: z.string().min(1).max(160), from: z.number().min(0).optional(), to: z.number().min(0).optional(), place: z.enum(['top', 'middle', 'bottom']).optional() });
 tool({
   name: 'make_post', title: 'Build a finished video or carousel on our server', readOnly: false, gate: isOpen,
-  description: 'Builds the finished post from our own approved material: up to 10 parts (videos or stills), each trimmed; 9:16, 4:5, 1:1 or 16:9 with faces kept in the picture; words on the picture in our font (all our alphabets), moved away from faces by itself; one of our own musics or the original sound; our end card. kind «carousel» makes up to 10 pictures with words. Answers with a job number at once; ask make_post_status after about 2 minutes. Nothing is posted: a person downloads the result, looks at it and posts it. Look at every part with media_look first and use its seconds. Keep one part at 2 seconds or more, texts short (6 to 9 words), and leave out what the picture already says.',
+  description: 'Builds the finished post from our own approved material: up to 10 parts (videos or stills), each trimmed; 9:16, 4:5, 1:1 or 16:9 with faces kept in the picture; words on the picture in our font (all our alphabets), moved away from faces by itself; one of our own musics or the original sound; our end card. kind «carousel» makes up to 10 pictures with words. Answers with a job number at once; says about how many minutes it will take (tell the person); then ask make_post_status. Nothing is posted: a person downloads the result, looks at it and posts it. Look at every part with media_look first and use its seconds. Keep one part at 2 seconds or more, texts short (6 to 9 words), and leave out what the picture already says.',
   input: {
     kind: z.enum(['video', 'carousel']), name: z.string().min(2).max(60).describe('short name of the post'),
     shape: z.enum(['9:16', '4:5', '1:1', '16:9']),
@@ -183,7 +189,8 @@ tool({
     if (q.rows[0].n >= 5) throw new Error('5 posts of yours are already waiting. Wait for one to finish.');
     const id = `post-${randomBytes(5).toString('hex')}`;
     await appQuery('INSERT INTO organic_jobs (id, person, spec, marks) VALUES ($1,$2,$3,$4)', [id, ctx.person, JSON.stringify(spec), JSON.stringify([...new Set(marks)])]);
-    return { data: { job: id, state: 'waiting', seconds: a.kind === 'video' ? Math.round(total) : undefined, next: `make_post_status(job: "${id}") in about 2 minutes. Customers' films go first on that server, so it can take longer.`, marks: [...new Set(marks)] } };
+    const mins = await aboutMinutes(id);
+    return { data: { job: id, state: 'waiting', seconds: a.kind === 'video' ? Math.round(total) : undefined, ready_in: `about ${mins} minutes (posts are built one at a time; at a very busy moment the server stands still for a while, then it takes longer)`, next: `Tell the person how long it will about take. Then make_post_status(job: "${id}").`, marks: [...new Set(marks)] } };
   },
 });
 tool({
@@ -194,7 +201,7 @@ tool({
     if (!a.job) { const r = await appQuery(`SELECT id, spec->>'name' AS name, state, note, at FROM organic_jobs WHERE person = $1 ORDER BY at DESC LIMIT 10`, [ctx.person]); return { data: { jobs: r.rows }, rows: r.rowCount ?? 0 }; }
     const r = await appQuery(`SELECT * FROM organic_jobs WHERE id = $1 AND (person = $2 OR $2 = 'owner')`, [a.job, ctx.person]); const j = r.rows[0];
     if (!j) throw new Error('no such job (or it belongs to somebody else)');
-    if (j.state !== 'ready') return { data: { job: j.id, state: j.state, note: j.note || (j.state === 'waiting' ? 'waiting for a free moment on the server' : ''), waiting_minutes: Math.round((Date.now() - new Date(j.at).getTime()) / 60000) } };
+    if (j.state !== 'ready') return { data: { job: j.id, state: j.state, note: j.note || (j.state === 'waiting' ? 'waiting for a free moment on the server' : ''), waiting_minutes: Math.round((Date.now() - new Date(j.at).getTime()) / 60000), ...(j.state === 'failed' ? {} : { ready_in: `about ${await aboutMinutes(j.id)} minutes, longer while the server is very busy` }) } };
     const files = (j.files as string[]).filter((f) => store.size(f) !== null);
     if (!files.length) return { data: { job: j.id, state: 'deleted', note: 'results are kept 7 days; make it again' } };
     const strip = files.find((f) => f.endsWith('_strip.jpg')), out = files.filter((f) => f !== strip);

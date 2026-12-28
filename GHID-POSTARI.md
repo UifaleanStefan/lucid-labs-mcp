@@ -23,7 +23,7 @@ Vedeți imagini în chat și filmul se descarcă? Totul merge. Dacă nu, trimite
 ## Cum merge
 1. Claude citește regulile țării (preț, link, ton, ce avem voie să spunem).
 2. Caută materiale și vi le arată în imagini. Alegeți voi.
-3. Face postarea pe serverul nostru: de obicei câteva minute. Dacă se lucrează la filmele clienților, așteaptă; filmele clienților merg primele.
+3. Face postarea pe serverul nostru: de obicei în 2 până la 5 minute, câte o postare pe rând. Claude vă spune cam cât durează. Când serverul e foarte ocupat, stă puțin pe loc, apoi merge mai departe.
 4. Primiți un link de descărcare. Linkul merge 24 de ore, postarea făcută se șterge după 7 zile: descărcați-o.
 
 În aplicația Claude din browser cereți-i să facă el postarea sau apăsați voi pe link. În Claude Code își descarcă singur fișierele.
@@ -31,7 +31,8 @@ Vedeți imagini în chat și filmul se descarcă? Totul merge. Dacă nu, trimite
 ## Reguli
 - Postăm doar ce găsește Claude cu `media_search`. **Nimic de la clienți**: nici poze, nici filme, nici cântece, nici nume luate din comenzi.
 - Scrie la fiecare material dacă are voie: «yes» sau «only…» (doar cu o condiție). Condiția e obligatorie.
-- **Unde scrie «NOT ON SALE YET» (nu se vinde încă): fără preț, fără link, fără «comandă». Întrebați-l pe Ștefan înainte de fiecare postare.**
+- **Unde scrie «NOT ON SALE YET» (nu se vinde încă): «în curând» e voie; fără preț, fără link, fără dată, fără «comandă». Întrebați-l pe Ștefan înainte de fiecare postare.**
+- Nu scrieți niciodată «Disney» sau «ca la Disney» și nu faceți aluzii la filmele lor. La Cartea junglei folosim doar numele din cartea veche.
 - Părerile clienților: doar prenumele, cuvânt cu cuvânt. Dacă e tradusă, scrieți «tradus».
 - Clipurile filmate de familii: doar pe Instagram și Facebook, pe paginile noastre. Luați linkul chiar înainte de postare: familia își poate retrage acordul.
 - Oamenii din filmele-exemplu și prezentatorii sunt inventați: nu îi numiți niciodată «clienți».

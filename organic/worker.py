@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""Builds the posts asked for with make_post, on the second server, one at a time, only while the machine is quiet.
+"""Builds the posts asked for with make_post, one at a time for both servers together. On the second server only while no paid film needs it;
+on the main server (WHERE=main) also on busy days: it stands still while the load is over MAX_LOAD or free memory under MIN_FREE_GB.
 Asks the MCP server for work (requests signed with ORGANIC_LINK_SECRET), fetches the parts over our own ending links, sends the result back.
-   env: ORGANIC_LINK_SECRET, BASE, MIN_FREE_GB (20), MIN_IDLE (12 %), FONTS, YUNET"""
-import base64, hashlib, hmac, io, json, math, os, re, shutil, subprocess, time, urllib.request, zipfile
+   env: ORGANIC_LINK_SECRET, BASE, MIN_FREE_GB (20), MIN_IDLE (12 %), FONTS, YUNET, WHERE, MAX_LOAD, THREADS (3)"""
+import base64, hashlib, hmac, io, json, math, os, re, shutil, signal, subprocess, time, urllib.request, zipfile
 import cv2, numpy as np
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
-os.nice(19)
+os.nice(19); MAIN = os.environ.get('WHERE') == 'main'; TH = os.environ.get('THREADS', '3'); cv2.setNumThreads(int(TH))
 BASE = os.environ.get('BASE', 'https://mcp.159.195.252.107.nip.io'); KEY = os.environ['ORGANIC_LINK_SECRET'].encode()
 W0 = '/work'; FD = os.environ.get('FONTS', '/fonts'); FPS = 30
 SIZE = {'9:16': (1080, 1920), '4:5': (1080, 1350), '1:1': (1080, 1080), '16:9': (1920, 1080)}
@@ -24,16 +25,28 @@ def send(path, f):
         urllib.request.urlopen(r, timeout=900).read()
 def cpu():
     v = [int(x) for x in open('/proc/stat').readline().split()[1:9]]; return v[3] + v[4], sum(v)
+def busy():
+    '''main server only: a reason to stand still, or None'''
+    load = float(open('/proc/loadavg').read().split()[0]); free = int(next(l for l in open('/proc/meminfo') if l.startswith('MemAvailable')).split()[1]) / 1048576
+    if load > float(os.environ.get('MAX_LOAD', 16)): return f'load {load:.0f}'
+    if free < float(os.environ.get('MIN_FREE_GB', 16)): return f'memory {free:.0f} GB'
 def quiet():
     """None = go. The paid films' machines have 16 times our share anyway; we also wait until some processors stand idle (12 %), so nothing is taken from a paid film."""
+    if MAIN: return busy()
     m = {l.split(':')[0]: int(l.split()[1]) for l in open('/proc/meminfo')}; free = m['MemAvailable'] / 1048576
     if free < float(os.environ.get('MIN_FREE_GB', 20)) + 3: return f'memory {free:.0f} GB'
     a = cpu(); time.sleep(8); b = cpu(); idle = 100 * (b[0] - a[0]) / max(1, b[1] - a[1])
     if idle < float(os.environ.get('MIN_IDLE', 12)): return f'processors only {idle:.0f} % free'
 def run(a):
-    r = subprocess.run(a, capture_output=True)
-    if r.returncode: raise RuntimeError(f'{a[0]}: {r.stderr.decode(errors="replace")[:400]}')
-    return r.stdout
+    p = subprocess.Popen(a, stdout=subprocess.PIPE, stderr=subprocess.PIPE); still = False
+    while True:
+        try: out, err = p.communicate(timeout=5); break
+        except subprocess.TimeoutExpired:
+            b = busy() if MAIN else None
+            if b and not still: p.send_signal(signal.SIGSTOP); still = True; print('standing still:', b, flush=True)
+            elif still and not b: p.send_signal(signal.SIGCONT); still = False; print('going on', flush=True)
+    if p.returncode: raise RuntimeError(f'{a[0]}: {err.decode(errors="replace")[:400]}')
+    return out
 def fetch(url, dst):
     with urllib.request.urlopen(urllib.request.Request(url, headers={'user-agent': 'LucidOrganicWorker/1.0'}), timeout=600) as r, open(dst, 'wb') as o: shutil.copyfileobj(r, o)
 def probe(f):
@@ -163,7 +176,7 @@ def fill(im, W, H, win, full=True):
     if win: x, y, w, h = win; im = im.crop((x, y, x + w, y + h))
     k = max(W / im.width, H / im.height); b = im.resize((math.ceil(im.width * k), math.ceil(im.height * k))); b = b.crop(((b.width - W) // 2, (b.height - H) // 2, (b.width - W) // 2 + W, (b.height - H) // 2 + H)).filter(ImageFilter.GaussianBlur(40)).point(lambda v: int(v * .72))
     k = min(W / im.width, H / im.height); s = im.resize((round(im.width * k), round(im.height * k)), Image.LANCZOS); b.paste(s, ((W - s.width) // 2, (H - s.height) // 2)); return b
-V = ['-c:v', 'libx264', '-preset', 'medium', '-pix_fmt', 'yuv420p', '-threads', '3']
+V = ['-c:v', 'libx264', '-preset', 'medium', '-pix_fmt', 'yuv420p', '-threads', TH]
 
 def carousel(sp, D, W, H):
     out = []
@@ -255,7 +268,7 @@ if __name__ == '__main__':
             if b: 
                 if b[:4] != last[:4]: print('waiting:', b, flush=True); last = b
                 time.sleep(15); continue
-            last = ''; j = call('/organic/worker/next')
+            last = ''; j = call('/organic/worker/next', json.dumps({'where': 'main' if MAIN else 'second'}).encode())
             if j.get('job'): t = time.time(); print('start', j['job'], flush=True); job(j); print('end', j['job'], f'{time.time()-t:.0f}s', flush=True)
             else: time.sleep(20)
         except Exception as e: print('ERR', repr(e)[:200], flush=True); time.sleep(60)

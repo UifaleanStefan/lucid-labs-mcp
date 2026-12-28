@@ -23,6 +23,7 @@ P
   ssh $K $M "python3 /opt/lucid-mcp/r2.py up && python3 /opt/lucid-mcp/r2.py free"
 fi
 mkdir -p boxmeta; ssh $K $M "cd $R/meta && tar cf - ." | tar xf - -C boxmeta
+scp -q $K $M:/opt/lucid-mcp/data/organic/catalog.json prev.json || true
 python build.py stage/meta boxmeta catalog.json
 ssh $K $M "mkdir -p /opt/lucid-mcp/data/organic"
 scp -q $K catalog.json kit.json $M:/opt/lucid-mcp/data/organic/

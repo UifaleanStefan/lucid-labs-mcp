@@ -99,7 +99,7 @@ What Claude does, in this order:
 | `post_results` | What went out on our channels, and which ads sold best | `post_results(days: 14)` |
 
 The rules in short: only material that `media_search` finds · read «may be posted» on each card · never anything a customer sent or bought ·
-products marked «not on sale yet»: no price, no link, and ask Ștefan before each post · switch on the «made with AI» setting of the app.
+products marked «not on sale yet»: «coming soon» is fine, no price, no link, no date, and ask Ștefan before each post · never the name of another company · switch on the «made with AI» setting of the app.
 The whole guide, in Romanian: **[GHID-POSTARI.md](GHID-POSTARI.md)**.
 
 ## Ask about the business
@@ -165,7 +165,7 @@ Things to know when reading numbers:
 | Claude says it has no such tool | **+** → **Connectors** → switch **Lucid** on. Then say: «use the Lucid tools». New tools appear in a **new** chat. |
 | `429` | Too many wrong tries: wait 10 minutes. Or more than 120 calls in a minute: wait one. |
 | «This link has ended» | Links live 24 hours (clips of families 1 hour). Ask for a new one. |
-| The post «waits» | Films of paying customers go first on that server. Ask again in a few minutes. A finished post is kept 7 days. |
+| The post «waits» | Posts are built one at a time, usually in 2 to 5 minutes; Claude tells you about how long. At a very busy moment the server stands still for a while. A finished post is kept 7 days. |
 | «change these words» | The post has words we don't use, or a price on something not on sale. Claude says which; let it write again. |
 | Nothing found | Use fewer words, or another shape: `make_post` turns wide pictures into tall ones. |
 | A tool says «error» for one shop | That means «unknown», never «zero». Try again later. |
@@ -242,7 +242,7 @@ Tot ce trebuie știut despre postări, cu exemple și reguli: **[GHID-POSTARI.md
 | Claude spune că nu are unealta | **+** → **Connectors** → porniți **Lucid**, apoi scrieți «folosește uneltele Lucid». Uneltele noi apar într-un chat **nou**. |
 | `429` | Prea multe încercări greșite: așteptați 10 minute. |
 | «This link has ended» | Linkul trăiește 24 de ore (clipurile de familie, o oră). Cereți altul. |
-| Postarea «așteaptă» | Filmele clienților merg primele. Întrebați din nou peste câteva minute. |
+| Postarea «așteaptă» | Postările se fac pe rând, de obicei în 2 până la 5 minute; Claude vă spune cam cât durează. Când serverul e foarte ocupat, stă puțin pe loc. |
 | Nu găsește nimic | Cereți cu mai puține cuvinte sau altă formă. |
 | Cheia s-a pierdut sau a văzut-o cineva | Spuneți-i imediat lui Ștefan: cheia veche se oprește în câteva secunde. |
 

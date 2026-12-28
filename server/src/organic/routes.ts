@@ -17,6 +17,9 @@ async function customersWaiting(): Promise<string | null> {
   } catch { return 'order state unknown'; }
 }
 
+/** One post at a time, both servers together. */
+let handingOut = false;
+
 export function organicRoutes(app: Express): void {
   app.get(/^\/m\/([a-z0-9]{5,9})\/([A-Za-z0-9-]{1,24})\/([A-Za-z0-9_-]{32})\/(.+)$/, async (req: Request, res: Response) => {
     const p = req.params as unknown as string[];
@@ -29,14 +32,19 @@ export function organicRoutes(app: Express): void {
 
   app.post('/organic/worker/next', async (req, res) => {
     if (!workerOk(req)) { res.status(404).end(); return; }
-    // a job whose worker died goes back after 25 minutes, at most three tries
-    await appQuery(`UPDATE organic_jobs SET state = CASE WHEN tries >= 3 THEN 'failed' ELSE 'waiting' END, note = CASE WHEN tries >= 3 THEN 'the server stopped three times on this post' ELSE '' END WHERE state='running' AND started_at < now() - interval '25 minutes'`);
+    // a job whose worker died goes back after 60 minutes, at most three tries (it may stand still for a while on a busy day)
+    await appQuery(`UPDATE organic_jobs SET state = CASE WHEN tries >= 3 THEN 'failed' ELSE 'waiting' END, note = CASE WHEN tries >= 3 THEN 'the server stopped three times on this post' ELSE '' END WHERE state='running' AND started_at < now() - interval '60 minutes'`);
     if (freeGb(RESULTS_DIR) < MIN_FREE_GB) { res.json({ wait: 'disk' }); return; }
-    const w = await customersWaiting(); if (w) { await appQuery(`UPDATE organic_jobs SET note=$1 WHERE state='waiting'`, [`customers first: ${w}`]); res.json({ wait: w }); return; }
-    const r = await appQuery(`UPDATE organic_jobs SET state='running', started_at=now(), tries=tries+1, note='' WHERE id = (SELECT id FROM organic_jobs WHERE state='waiting' ORDER BY at LIMIT 1 FOR UPDATE SKIP LOCKED) RETURNING id, spec`);
+    // the second server makes paid films: there posts wait for them. The main server may build one post also on a busy day.
+    const w = (req.body as { where?: string })?.where === 'main' ? null : await customersWaiting(); if (w) { await appQuery(`UPDATE organic_jobs SET note=$1 WHERE state='waiting'`, [`customers first: ${w}`]); res.json({ wait: w }); return; }
+    if (handingOut) { res.json({ wait: 'one at a time' }); return; }
+    handingOut = true;
+    try {
+    const r = await appQuery(`UPDATE organic_jobs SET state='running', started_at=now(), tries=tries+1, note='' WHERE id = (SELECT id FROM organic_jobs WHERE state='waiting' AND NOT EXISTS (SELECT 1 FROM organic_jobs WHERE state='running') ORDER BY at LIMIT 1 FOR UPDATE SKIP LOCKED) RETURNING id, spec`);
     const j = r.rows[0]; if (!j) { res.json({ job: null }); return; }
     const src = (k: string) => linkFor(k, 'worker', 3600).url;
     res.json({ job: j.id, spec: { ...j.spec, parts: j.spec.parts.map((x: any) => ({ ...x, url: src(x.key) })), ...(j.spec.music ? { music_url: src(j.spec.music) } : {}) } });
+    } finally { handingOut = false; }
   });
   app.post('/organic/worker/file/:job/:name', async (req, res) => {
     if (!workerOk(req)) { res.status(404).end(); return; }
