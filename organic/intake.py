@@ -2,6 +2,7 @@
 """Called every 15 minutes by the hidden sync task: does nothing unless the IN folder, the approvals or the withdrawals changed."""
 import glob, hashlib, os, subprocess, sys
 H = os.path.dirname(os.path.abspath(__file__)); IN = 'D:/lucid-ops/mcp-team/organic-in'
+if os.path.exists('D:/lucid-ops/opsbin/GAME_ON'): sys.exit()   # somebody plays on this PC: later
 L = sorted(f'{f}|{os.path.getsize(f)}|{int(os.path.getmtime(f))}' for f in glob.glob(IN + '/**/*.*', recursive=True) + glob.glob(H + '/approved.json') + glob.glob(H + '/withdrawn.json') if 'WAITING' not in f)
 now = hashlib.sha1('\n'.join(L).encode()).hexdigest(); mark = H + '/stage/.intake'; old = open(mark).read() if os.path.exists(mark) else ''
 if now == old: sys.exit()

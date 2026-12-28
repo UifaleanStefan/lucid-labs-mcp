@@ -26,6 +26,11 @@ organic/films.json
 organic/films_build.py
 organic/names.json
 organic/scenes.json
+organic/scenes_hero.json
 organic/approved.json
 organic/withdrawn.json
 organic/transcripts.json
+organic/box/*.json
+organic/box/*.txt
+organic/sale.json
+organic/scenes_hero.json

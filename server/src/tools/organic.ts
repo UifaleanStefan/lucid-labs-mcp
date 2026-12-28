@@ -9,7 +9,7 @@ import { tool } from './registry.js';
 
 const DAY = 86_400;
 const HERO_RULE = 'NOT ON SALE YET: teaser only, no price, no link, no «order». Ask Stefan before each post.';
-const permission = (i: Item) => (i.product === 'hero' ? `only as a teaser. ${HERO_RULE}` : i.may === 'yes' ? 'yes' : `only: ${i.condition}`);
+const permission = (i: Item) => (i.product === 'hero' && !i.sale?.length ? `only as a teaser. ${HERO_RULE}` : i.may === 'yes' ? 'yes' : `only: ${i.condition}`);
 const card = (i: Item) => ({
   id: i.id, kind: i.kind, product: i.product, title: i.title, shows: i.shows, language: i.langs.join(', ') || 'no speech, fits every country',
   words_on_the_picture: i.text, formats: i.formats.map((f) => `${f.shape}${f.sec ? ` ${Math.round(f.sec)} s` : ''} (${f.small ? `${f.smallMb} MB small, ` : ''}${f.mb} MB)`).join(' · '),
@@ -127,11 +127,12 @@ tool({
     const m = market(a.country), k = kitFile(), pl = a.platform || 'instagram', p = k.products?.[a.product] || {};
     const live: any = await liveFacts(a.product, m).catch((e) => ({ unreadable: `${(e as Error).message}. Put no price in the post.` }));
     const today = new Date().toISOString().slice(0, 10), end = new Date(Date.now() + 60 * DAY * 1000).toISOString().slice(0, 10);
+    const open = Object.entries((k.hero_sale || {}) as Record<string, { countries: string[]; page: string }>).filter(([, x]) => x.countries.includes(m.country));
     const dates = (k.dates || []).filter((d: any) => d.day >= today && d.day <= end && (d.countries === '*' || d.countries.includes(m.country)));
     const name = fold(a.post_name || `${a.product}-${m.lang}-${today}`).replace(/[^a-z0-9]+/g, '-').slice(0, 40);
     return { data: {
-      country: m.name, language: m.lang, product: p.what, ...(a.product === 'hero' ? { RULE: HERO_RULE } : {}),
-      live: a.product === 'hero' ? 'nothing on sale: no page, no price' : live, ...(live.page && a.product !== 'hero' ? { link: tagged(live.page, pl, name) } : {}),
+      country: m.name, language: m.lang, product: p.what, ...(a.product === 'hero' ? { RULE: open.length ? `On sale in this country: ${open.map(([n, x]) => `${n} (${x.page})`).join(', ')}. Take the price from that page yourself or leave it out. Every other story: ${HERO_RULE}` : HERO_RULE } : {}),
+      live: a.product === 'hero' ? (open.length ? { pages: open.map(([n, x]) => ({ story: n, link: tagged(x.page, pl, name) })) } : 'nothing on sale: no page, no price') : live, ...(live.page && a.product !== 'hero' ? { link: tagged(live.page, pl, name) } : {}),
       brand: k.brand, how_we_talk: k.voice, hooks: p.hooks, caption_examples: p.captions, we_may_say: p.may_say, never: [...(k.never || []), ...(p.never || [])],
       platform: k.platforms?.[pl], dates, questions_people_ask: p.questions, how_it_is_made: p.how_made, post_ideas: p.ideas, material: `media_search(product:"${a.product}", language:"${m.lang}")`, before_posting: k.checklist,
     } };
@@ -157,7 +158,7 @@ tool({
     const bad = parts.filter((x) => !x.i.formats.length || !['yes', 'only'].includes(x.i.may) || ['song', 'music', 'logo', 'review'].includes(x.i.kind));
     if (bad.length) throw new Error(`these can't be parts of a post: ${bad.map((x) => x.i.id).join(', ')}`);
     const off = parts.filter((x) => seasonNote(x.i)); if (off.length) throw new Error(`out of season: ${off.map((x) => `${x.i.id} (${seasonNote(x.i)})`).join('; ')}`);
-    const hero = parts.some((x) => x.i.product === 'hero');
+    const hero = parts.some((x) => x.i.product === 'hero' && !x.i.sale?.length);
     const wrong = checkWords([...a.parts.map((p) => p.text || ''), ...(a.texts || []).map((t) => t.text), a.end_card?.line || '', a.end_card?.small || ''].filter(Boolean), hero);
     if (wrong.length) throw new Error(`change these words: ${wrong.join(' | ')}`);
     let total = 0;

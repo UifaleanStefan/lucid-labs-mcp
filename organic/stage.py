@@ -4,7 +4,8 @@ sample films, hard-linked, no copy). Quiet: lowest priority, 2 threads, one file
    python stage.py pc cards.json OUT        |        python3 stage.py box cards.json OUT"""
 import json, os, shutil, subprocess, sys, io, re
 from PIL import Image, ImageDraw, ImageFont
-side, cards, out = sys.argv[1:4]
+side, cards, out = sys.argv[1:4]; HB = os.path.dirname(os.path.abspath(__file__)) + '/box'
+if os.name == 'nt' and os.path.exists('D:/lucid-ops/opsbin/GAME_ON'): sys.exit('GAME_ON: somebody plays on this PC, nothing is computed here')
 NW = dict(creationflags=0x08000000 | 0x00000040) if os.name == 'nt' else {}
 if os.name != 'nt': os.nice(19)
 for d in ('files', 'small', 'strips', 'meta'): os.makedirs(f'{out}/{d}', exist_ok=True)
@@ -34,10 +35,11 @@ def strip(f, dur, wide, dst):
         S.save(dst, quality=q, optimize=True)
         if os.path.getsize(dst) < 110_000 or q < 35: return True
         q -= 8
+SERVER = {j['card']['id'] for j in json.load(open(HB + '/jobs.json', encoding='utf8'))} | {c['id'] for c in json.load(open(HB + '/songs.json', encoding='utf8'))} if os.name == 'nt' and os.path.exists(HB + '/songs.json') else set()   # made on the main server
 bad = []
 for c in json.load(open(cards, encoding='utf8')):
     mf = f'{out}/meta/{c["id"]}.json'
-    if os.path.exists(mf): continue
+    if os.path.exists(mf) or c['id'] in SERVER: continue
     fm, st, ok = [], None, True
     for sh, src in c['files'].items():
         kind, p = src.split(':', 1)
@@ -45,7 +47,7 @@ for c in json.load(open(cards, encoding='utf8')):
         if kind == 'boxpub': ok = None; break
         if kind == 'r2': p = os.path.join(os.environ.get('R2_DIR', ''), p)
         if not os.path.exists(p): bad.append(f'{c["id"]}: missing {p}'); ok = False; break
-        ext = p.rsplit('.', 1)[-1].lower(); name = f'{c["id"]}_{sh.replace(":", "x")}'
+        ext = p.rsplit('.', 1)[-1].lower(); name = f'{c["id"]}_{sh.replace(":", "x")}{c.get("v", "")}'
         if ext in ('webp', 'png', 'jpg') :
             im = Image.open(p); keep = ext == 'png' and im.mode in ('RGBA', 'LA', 'P') and c['kind'] == 'logo'
             dst = f'files/{name}.{"png" if keep else "jpg"}'
