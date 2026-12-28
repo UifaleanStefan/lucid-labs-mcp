@@ -7,3 +7,25 @@ secrets*
 keys.json
 *keys*.txt
 *.log
+organic/stage/
+organic/cards.json
+organic/boxmeta/
+organic/catalog.json
+organic/*.log
+organic/__pycache__/
+organic/src/
+__pycache__/
+!local.env.example
+
+# lists of our material and the texts of the kit: they live on the owner's PC only (copy: D:/lucid-ops/mcp-team/cards)
+organic/cards.py
+organic/cards_*.py
+organic/kit.py
+organic/kit.json
+organic/films.json
+organic/films_build.py
+organic/names.json
+organic/scenes.json
+organic/approved.json
+organic/withdrawn.json
+organic/transcripts.json

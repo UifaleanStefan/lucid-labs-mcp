@@ -12,9 +12,10 @@ import os from 'node:os';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import { execFileSync } from 'node:child_process';
+import { setting } from './local.mjs';
 
 const ROOT = process.env.LUCID_OPS || 'D:/lucid-ops';
-const BOX = process.env.MCP_BOX || 'root@100.114.175.100';
+const BOX = setting('MCP_BOX');
 const SSH_KEY = process.env.MCP_BOX_SSH_KEY || path.join(os.homedir(), '.ssh', 'lucid-box');
 const TEXT = /\.(md|txt|csv|tsv|html|json)$/i;
 const MAX_FILE = 3 * 1024 * 1024;
@@ -90,3 +91,6 @@ execFileSync(SSH, ['-i', SSH_KEY, '-o', 'ConnectTimeout=20', '-o', 'BatchMode=ye
   `chmod -R a+rX $D/files.new; rm -rf $D/files.old; [ -d $D/files ] && mv $D/files $D/files.old; mv $D/files.new $D/files; rm -rf $D/files.old`],
   { input: tarball(files), stdio: ['pipe', 'inherit', 'inherit'], timeout: 180_000 });
 console.log(`${stamp} synced ${files.length} files (${(total / 1048576).toFixed(1)} MB)`);
+
+// posting material: new files in mcp-team/organic-in go to the catalogue by themselves (only when something changed; never shown before main approves)
+try { execFileSync('python', [new URL('../organic/intake.py', import.meta.url).pathname.replace(/^\/([A-Z]:)/i, '$1')], { stdio: ['ignore', 'inherit', 'inherit'], timeout: 1_500_000, windowsHide: true, env: { ...process.env, PYTHONUTF8: '1' } }); } catch (e) { console.error('organic intake:', String(e.message).slice(0, 200)); }

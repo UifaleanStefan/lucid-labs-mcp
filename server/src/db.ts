@@ -207,4 +207,8 @@ export async function initAppDb(): Promise<void> {
   await appQuery(`CREATE INDEX IF NOT EXISTS audit_log_at ON audit_log (at DESC)`);
   await appQuery(`CREATE INDEX IF NOT EXISTS audit_log_person ON audit_log (person, at DESC)`);
   await appQuery(`GRANT SELECT ON audit_log TO mcp_ro`).catch(() => {});
+  await appQuery(`CREATE TABLE IF NOT EXISTS organic_jobs (
+    id text PRIMARY KEY, person text NOT NULL, spec jsonb NOT NULL, state text NOT NULL DEFAULT 'waiting', note text NOT NULL DEFAULT '',
+    marks jsonb NOT NULL DEFAULT '[]', files jsonb NOT NULL DEFAULT '[]', tries int NOT NULL DEFAULT 0,
+    at timestamptz NOT NULL DEFAULT now(), started_at timestamptz, done_at timestamptz)`);
 }

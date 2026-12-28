@@ -1,92 +1,114 @@
 # Lucid Labs team MCP
 
-Your own Claude (Claude Code, Claude Desktop, Cursor or any MCP client) gets a live, read-only view of the
-whole company: every shop's orders and customers, today's numbers, profit, Stripe, invoices, Meta / TikTok /
-Google ads, support conversations, the Magic Chapter production queue, experiments, reports, and the agent bus.
-It is the same data the orchestrator reads.
+**English** · [Română](#română) · [Posting guide / Ghid de postări (RO)](GHID-POSTARI.md)
 
-- **Server:** `https://mcp.159.195.252.107.nip.io/mcp` (Streamable HTTP, HTTPS)
-- **Access:** one personal key per person (`lk_…`). Ștefan gives you yours privately. Never paste it into a
-  chat, a document, a screenshot or a repo.
-- **Read-only:** nothing can be changed, refunded, sent or deleted through it. The exceptions are
-  `ask_agent`, which opens a thread for one of the company's agents (tagged with your name), and
-  `todo_add` / `todo_update` on the company to-do board (no delete, no archive).
-- **Logged:** every call is recorded with your name, the tool, a summary of the arguments, the row count and
-  the time it took.
+This is the tool box that connects the Claude of a Lucid Labs colleague to our company. With it, Claude can:
 
-## Install
+1. **read the business, live:** orders, today's numbers, profit, ads, invoices, support, what is broken;
+2. **make organic posts:** find our own videos, drawings and music, write the text with today's price and link, and build a
+   finished Reel, story or carousel. Claude never posts anything: a person looks at it and posts it.
 
-### Claude Code (one line)
+**Are you a stranger here?** Welcome. You can read the code, but the server answers only to people of our team: without a
+personal key every request is refused. There are no keys, passwords or customer data in this repo.
+
+## Connect it
+
+You need two things:
+
+| | |
+|---|---|
+| **Address** | `https://mcp.159.195.252.107.nip.io/mcp` |
+| **Your own key** | starts with `lk_`. Ștefan gives it to you privately. Where you see `lk_YOUR_KEY` below, put yours. |
+
+Your key is like the key of your home. Never put it in a chat, a document, a screenshot or a repo.
+
+### claude.ai (in the browser)
+
+1. Open [claude.ai/customize/connectors](https://claude.ai/customize/connectors), then **Add** → **Add custom connector**.
+2. Paste the address above, name it `Lucid`, press **Continue**.
+3. Sign-in: choose **API key**, paste `lk_YOUR_KEY`, and under **Send as** choose **Authorization: Bearer**.
+   *No «API key» there?* Open **Request headers** (it may be under **Advanced**), choose `authorization`, and write
+   `Bearer lk_YOUR_KEY` (the word Bearer, one space, your key).
+4. Press **Add**.
+5. In a new chat press **+** → **Connectors** and switch **Lucid** on.
+
+On a Team or Enterprise plan only an owner of the plan can add a connector, and **everyone would share that one key**. Ask Ștefan first.
+
+### Claude Desktop
+
+When you are signed in with the same account, the connector you added on claude.ai is already there: press **+** → **Connectors**. You can also
+add it in the app with the same steps.
+
+If that does not work, use the small bridge (needs [Node.js](https://nodejs.org) 18 or newer):
+
+1. Download [`bridge/lucid-mcp-bridge.mjs`](bridge/lucid-mcp-bridge.mjs), for example to `C:\lucid\lucid-mcp-bridge.mjs` (Mac: `/Users/you/lucid/lucid-mcp-bridge.mjs`).
+2. In Claude Desktop open **Settings → Developer → Edit Config** and copy in the text of
+   [`config/claude_desktop_config.json`](config/claude_desktop_config.json). Put in your key and the path of the file. On Windows write every `\` twice.
+3. Close Claude Desktop completely and open it again.
+
+### Claude Code
+
+One line in the terminal:
 
 ```bash
 claude mcp add --transport http --scope user lucid https://mcp.159.195.252.107.nip.io/mcp --header "Authorization: Bearer lk_YOUR_KEY"
 ```
 
-Check it: `claude mcp list` should show `lucid … ✔ Connected`. Then just ask, for example
-*"How are we doing today?"* or *"Find the customer maria.rossi@… and tell me what she bought."*
+`claude mcp list` must then show `lucid … ✔ Connected`.
 
-### Claude Desktop
+### Cursor and other programs
 
-Claude Desktop → Settings → Connectors → **Add custom connector** → URL
-`https://mcp.159.195.252.107.nip.io/mcp`, and add the header `Authorization: Bearer lk_YOUR_KEY` if your
-version offers headers.
-
-If your Claude Desktop has no header field, use the bridge instead (needs Node.js 18+):
-
-1. Download `bridge/lucid-mcp-bridge.mjs` from this repo, e.g. to `C:\lucid\lucid-mcp-bridge.mjs`
-   (Mac: `~/lucid/lucid-mcp-bridge.mjs`).
-2. Settings → Developer → **Edit Config**, and merge in `config/claude_desktop_config.json` (put your key and
-   the path of the bridge file in it).
-3. Restart Claude Desktop. The tools appear under the 🔌 / tools menu as **lucid**.
-
-### Cursor
-
-`~/.cursor/mcp.json` (or Settings → MCP → Add new server):
+`~/.cursor/mcp.json`:
 
 ```json
-{
-  "mcpServers": {
-    "lucid": {
-      "url": "https://mcp.159.195.252.107.nip.io/mcp",
-      "headers": { "Authorization": "Bearer lk_YOUR_KEY" }
-    }
-  }
-}
+{ "mcpServers": { "lucid": { "url": "https://mcp.159.195.252.107.nip.io/mcp", "headers": { "Authorization": "Bearer lk_YOUR_KEY" } } } }
 ```
 
-### Anything else (stdio-only clients)
+Programs that only start a local command: run `node /path/to/lucid-mcp-bridge.mjs` with the environment value `LUCID_MCP_KEY=lk_YOUR_KEY`.
 
-Run the bridge as a stdio server: command `node`, args `["/path/to/lucid-mcp-bridge.mjs"]`, environment
-`LUCID_MCP_KEY=lk_YOUR_KEY`. It has no dependencies.
+### Is it working? Three clicks
 
-## How to use it
+1. In a new chat press **+** → **Connectors** → **Lucid** on.
+2. Write: *«Use Lucid: show me three clips with a dog, as pictures.»* Press **Allow** when Claude asks.
+3. Write: *«Give me the download link of the first one.»* Click the link: the video downloads.
 
-Ask in plain language; Claude picks the tools. Good first questions:
+Pictures in the chat and a video on your computer = everything works.
 
-- "What are today's numbers per site? Anything unusual compared to yesterday?"
-- "Show me last week's ROAS per channel and per site."
-- "Which Magic Chapter films are late or held right now?"
-- "What is broken right now?" (health)
-- "Which Meta ads in Italy made money in the last 7 days, using our real orders, not Meta's numbers?"
-- "Find everything about order cmw…" / "Find the customer with phone +39 333…"
-- "What did customers write to the Magic Chapter inbox today?"
-- "Which experiments are live, and how is E155 doing?"
-- "Ask the support manager agent why order cmw… has no film yet."
+## Make a post
 
-Things to know when reading numbers:
+Just say what you want. Examples:
 
-- Money in the databases is in **minor units** (cents / bani) in the row's currency. HQ numbers (`today`,
-  `kpis`, `profit`) are already in EUR.
-- Database timestamps are **UTC**. A Romanian day starts at 22:00 UTC in winter (21:00 in summer).
-- "Paid" means the paid column is set (`paymentConfirmedAt`, or `paidAt` on manele), not `status = 'paid'`.
-- Ad accounts bill in **RON**. The ROAS you can defend is *our* revenue ÷ spend (`db_roas` in
-  `meta_insights`), not the platform's own purchase value.
-- A tool error on one shop means "unknown for that shop", never "zero".
-- Test orders never count: on Magic Chapter add `"stripeSessionId" <> 'simulated'` and leave out our own
-  addresses (qa+…, …@magic-chapter.com, example.com). HQ revenue also includes add-ons bought after payment,
-  so a plain SQL sum of `"Order".amount` can be a little lower than `today` / `kpis`.
+- «Make a 20-second Reel in Greek for the couple film, without a price.»
+- «Give me five ideas and a carousel about how a photo becomes a drawing.»
+- «A Romanian story about songs, with our own music.»
+- «Show me scenes with grandparents, no words on the picture.»
+- «Which good days for a post are coming in Poland?»
+- «Three captions in Hungarian with the right link for TikTok.»
+- «Change the words on the second scene and build it again.»
 
-## The tools
+What Claude does, in this order:
+
+| Tool | What it does | Example |
+|---|---|---|
+| `post_kit` | Everything to write for one country: live price, page link, tone, hooks, dates, what we may never say | `post_kit(product: "film", country: "Greece", platform: "instagram")` |
+| `media_search` | Finds our videos, drawings, music, logos and reviews; says for each if it may be posted | `media_search(query: "grandmother garden", without_text: true)` |
+| `media_look` | Shows them as pictures with the seconds, who is in it, what is said | `media_look(ids: ["still-year-10"])` |
+| `media_get` | Download links (24 hours) | `media_get(ids: ["still-year-10"], size: "original")` |
+| `make_post` | Builds the finished video (up to 90 s) or carousel on our server | `make_post(kind: "video", name: "ice cream", shape: "9:16", parts: [{id: "still-year-03", to: 3, text: "One ice cream, two spoons."}], sound: "music-film-it")` |
+| `make_post_status` | Is it ready? Shows the result and gives the link | `make_post_status(job: "post-…")` |
+| `post_results` | What went out on our channels, and which ads sold best | `post_results(days: 14)` |
+
+The rules in short: only material that `media_search` finds · read «may be posted» on each card · never anything a customer sent or bought ·
+products marked «not on sale yet»: no price, no link, and ask Ștefan before each post · switch on the «made with AI» setting of the app.
+The whole guide, in Romanian: **[GHID-POSTARI.md](GHID-POSTARI.md)**.
+
+## Ask about the business
+
+- «How are we doing today? Anything unusual?»
+- «Last week's ad results per shop, by our own orders.»
+- «Which films are late right now?» · «What is broken?»
+- «Find the customer with this e-mail and tell me what they bought.»
+- «What did customers write today?» · «Add a task to the board for Edi.»
 
 | Tool | What it gives you | Example |
 |---|---|---|
@@ -108,7 +130,7 @@ Things to know when reading numbers:
 | `escalations` | Support cases the bot could not finish (open by default), with notes and the owner-only flag | `escalations(brand: "regalo")` |
 | `health` | What is broken: HQ's failing / warning / stale checks + the daily front-end error backlog | |
 | `experiments` | The experiment registry (E1…), one experiment in full with HQ's live result | `experiments(id: "E155")` |
-| `reports` | The orchestrator's written reports and plans (synced from `D:/lucid-ops` every 15 min): list, read, search | `reports(action: "search", query: "Black Friday")` |
+| `reports` | The orchestrator's written reports and plans (copied every 15 min): list, read, search | `reports(action: "search", query: "Black Friday")` |
 | `owner_relay` | Questions the agents are waiting on Ștefan for | |
 | `agent_threads` | The agent bus: threads (list / one in full) and the agent roster | `agent_threads(agents: true)` |
 | `ask_agent` | Open a bus thread to an agent (or the orchestrator) | `ask_agent(agent: "suport.manager", title: "…", text: "…")` |
@@ -122,34 +144,122 @@ HealthCheckResult…), `melodie`, `regalo`, `cadeau`, `cancion`, `songgift`, `ge
 `hediye`, `tucancion`, `santa` (Magic Chapter), `agent` (support hub / Sofia: EscalationCase, WaMessage,
 ActionLog, IssueFix…), `clubhub` (Gifter Club), `mcp` (this server's audit log).
 
+Things to know when reading numbers:
+
+- Money in the databases is in **minor units** (cents / bani) in the row's currency. HQ numbers (`today`,
+  `kpis`, `profit`) are already in EUR.
+- Database timestamps are **UTC**. A Romanian day starts at 22:00 UTC in winter (21:00 in summer).
+- "Paid" means the paid column is set (`paymentConfirmedAt`, or `paidAt` on manele), not `status = 'paid'`.
+- Ad accounts bill in **RON**. The ROAS you can defend is *our* revenue ÷ spend (`db_roas` in
+  `meta_insights`), not the platform's own purchase value.
+- A tool error on one shop means "unknown for that shop", never "zero".
+- Test orders never count: on Magic Chapter add `"stripeSessionId" <> 'simulated'` and leave out our own
+  addresses (qa+…, …@magic-chapter.com, example.com). HQ revenue also includes add-ons bought after payment,
+  so a plain SQL sum of `"Order".amount` can be a little lower than `today` / `kpis`.
+
+## When something does not work
+
+| What you see | What to do |
+|---|---|
+| `401` / «Unauthorized» / «couldn't connect» | The key is wrong or incomplete. It starts with `lk_`; with a header the word `Bearer` and one space stand before it. claude.ai does not let you change a key: remove the connector and add it again. |
+| Claude says it has no such tool | **+** → **Connectors** → switch **Lucid** on. Then say: «use the Lucid tools». New tools appear in a **new** chat. |
+| `429` | Too many wrong tries: wait 10 minutes. Or more than 120 calls in a minute: wait one. |
+| «This link has ended» | Links live 24 hours (clips of families 1 hour). Ask for a new one. |
+| The post «waits» | Films of paying customers go first on that server. Ask again in a few minutes. A finished post is kept 7 days. |
+| «change these words» | The post has words we don't use, or a price on something not on sale. Claude says which; let it write again. |
+| Nothing found | Use fewer words, or another shape: `make_post` turns wide pictures into tall ones. |
+| A tool says «error» for one shop | That means «unknown», never «zero». Try again later. |
+| Key lost, or somebody saw it | Tell Ștefan at once: the old key stops within seconds. |
+
 ## Limits and safety
 
-- SQL runs as a dedicated read-only database role inside a read-only transaction; 15-second timeout; 2000 rows max.
-- No tool returns passwords, API keys, tokens or environment values (credential columns and private page
-  tokens come back as `[hidden]`).
-- Personal data of customers is visible (company access). Treat it as such: don't paste it into public places.
-- Rate limit: 120 calls per minute and 8 at the same time per person.
-- Lost or leaked key? Tell Ștefan: he rotates it in seconds and the old one stops working.
+- Read-only for shops and customers: nothing can be changed, refunded, sent or deleted. Claude can write in three places only: a question to one of our
+  agents (`ask_agent`), the to-do board (`todo_add`, `todo_update`), and a new post for you to look at (`make_post`).
+- Every call is recorded with your name, the tool, a short version of the question and the time.
+- No tool returns passwords, keys or tokens (`[hidden]`). You can see customers' data: never put it in a public place, never in a post.
+- 120 calls a minute, 8 at the same time; SQL up to 15 seconds and 2,000 rows.
+- Posting files lie in our own closed cloud storage. A link opens one file, for one person, for a limited time.
 
-## What is in this repo
+---
+
+# Română
+
+Prin acest server, Claude-ul unui coleg Lucid Labs vede firma noastră. Poate:
+
+1. **să citească datele, live:** comenzi, cifrele de azi, profit, reclame, facturi, suport, ce nu merge;
+2. **să facă postări organice:** găsește filmele, desenele și muzica noastră, scrie textul cu prețul și linkul de azi și face un
+   Reel, un story sau un carusel gata. Claude nu postează nimic: se uită un om și postează el.
+
+Fără cheie personală, serverul nu răspunde nimănui. Aici, pe GitHub, nu sunt chei, parole sau date de clienți.
+
+## Cum îl conectați
+
+Aveți nevoie de adresă: `https://mcp.159.195.252.107.nip.io/mcp` și de **cheia voastră**, care începe cu `lk_`. O primiți de la Ștefan, în privat.
+Unde scrie `lk_CHEIA_TA`, puneți cheia voastră. Nu o puneți niciodată într-un chat, document sau screenshot.
+
+**claude.ai (în browser)**
+
+1. Deschideți [claude.ai/customize/connectors](https://claude.ai/customize/connectors), apoi **Add** → **Add custom connector**.
+2. Puneți adresa de mai sus, numele `Lucid`, apăsați **Continue**.
+3. La conectare alegeți **API key**, puneți `lk_CHEIA_TA`, iar la **Send as** alegeți **Authorization: Bearer**.
+   *Nu apare «API key»?* Deschideți **Request headers** (poate fi sub **Advanced**), alegeți `authorization` și scrieți
+   `Bearer lk_CHEIA_TA` (cuvântul Bearer, un spațiu, cheia).
+4. Apăsați **Add**.
+5. Într-un chat nou: **+** → **Connectors** → porniți **Lucid**.
+
+Pe un plan Team sau Enterprise, conectorul îl adaugă doar proprietarul planului și **toți ar folosi aceeași cheie**. Întrebați-l întâi pe Ștefan.
+
+**Claude Desktop:** cu același cont, conectorul adăugat pe claude.ai este deja acolo (**+** → **Connectors**). Dacă nu merge, folosiți puntea:
+descărcați [`bridge/lucid-mcp-bridge.mjs`](bridge/lucid-mcp-bridge.mjs), instalați [Node.js](https://nodejs.org), apoi **Settings → Developer → Edit Config**,
+copiați textul din [`config/claude_desktop_config.json`](config/claude_desktop_config.json), puneți cheia și calea fișierului (pe Windows fiecare `\` se scrie de două ori) și reporniți aplicația.
+
+**Claude Code:** o singură linie în terminal:
+
+```bash
+claude mcp add --transport http --scope user lucid https://mcp.159.195.252.107.nip.io/mcp --header "Authorization: Bearer lk_CHEIA_TA"
+```
+
+**Merge? Trei clicuri**
+
+1. Chat nou: **+** → **Connectors** → **Lucid** pornit.
+2. Scrieți: *«Folosește Lucid: arată-mi trei clipuri cu un câine, ca imagini.»* Apăsați **Allow** când întreabă.
+3. Scrieți: *«Dă-mi linkul de descărcare pentru primul.»* Apăsați pe link: filmul se descarcă.
+
+## Ce îi puteți cere
+
+- «Fă-mi un Reel în greacă pentru filmul de cuplu, 20 de secunde, fără preț.»
+- «Vreau un story în română despre cântece, cu melodia noastră.»
+- «Ce zile bune de postat urmează în Polonia?»
+- «Cum stăm azi? E ceva neobișnuit?» · «Ce filme întârzie acum?»
+
+Tot ce trebuie știut despre postări, cu exemple și reguli: **[GHID-POSTARI.md](GHID-POSTARI.md)**. Lista completă a uneltelor este mai sus, în engleză.
+
+## Când ceva nu merge
+
+| Ce vedeți | Ce faceți |
+|---|---|
+| `401` / «Unauthorized» / nu se conectează | Cheia e greșită sau incompletă. Pe claude.ai cheia nu se poate schimba: ștergeți conectorul și adăugați-l din nou. |
+| Claude spune că nu are unealta | **+** → **Connectors** → porniți **Lucid**, apoi scrieți «folosește uneltele Lucid». Uneltele noi apar într-un chat **nou**. |
+| `429` | Prea multe încercări greșite: așteptați 10 minute. |
+| «This link has ended» | Linkul trăiește 24 de ore (clipurile de familie, o oră). Cereți altul. |
+| Postarea «așteaptă» | Filmele clienților merg primele. Întrebați din nou peste câteva minute. |
+| Nu găsește nimic | Cereți cu mai puține cuvinte sau altă formă. |
+| Cheia s-a pierdut sau a văzut-o cineva | Spuneți-i imediat lui Ștefan: cheia veche se oprește în câteva secunde. |
+
+---
+
+## For the people who run it
 
 ```
-README.md                         this file
-config/claude_desktop_config.json Claude Desktop config (bridge version)
-bridge/lucid-mcp-bridge.mjs       stdio -> HTTPS bridge, no dependencies
-server/                           the server's source (TypeScript, @modelcontextprotocol/sdk), for reading
-deploy/                           how it runs on the box (Docker behind the existing HTTPS proxy)
-admin/                            owner-only scripts: keys, file sync, end-to-end test
+server/     the server (TypeScript, @modelcontextprotocol/sdk); server/src/organic = posting tools, links, storage
+bridge/     stdio → HTTPS bridge, no dependencies          config/   Claude Desktop config for the bridge
+organic/    how the posting material is prepared, and the builder that makes the posts
+deploy/     how it runs (Docker behind an HTTPS proxy); r2.py = the posting files on Cloudflare R2
+admin/      owner only: keys, file copy, tests
 ```
 
-No secrets, keys or key hashes are stored in this repo.
-
-## For the owner (admin)
-
-- Keys: `node admin/keys.mjs list | add <person> | rotate <person> | revoke <person>`. Plain keys live only in
-  `D:/lucid-ops/migration/env/mcp-team-keys.txt` on the owner's PC; the box gets sha256 hashes only and picks
-  up changes within seconds, no restart.
-- Deploy: `sh deploy/deploy.sh` (code) or `sh deploy/deploy.sh --secrets` (also re-copies credentials from
-  the HQ, Magic Chapter and support containers after a token rotation).
-- Test every tool end to end: `node admin/test-tools.mjs` (`--with-ask` also opens one bus thread).
-- Audit: `sql(site: "mcp", query: "SELECT * FROM audit_log ORDER BY at DESC LIMIT 100")`.
+- First copy `local.env.example` to `local.env` and fill in the address of the server. Secrets live only on the server; the lists of our material and the texts of the kit are not in this repo.
+- Keys: `node admin/keys.mjs list | add <person> | rotate <person> | revoke <person>`. The server holds only sha256 hashes and reads a change within seconds.
+- Deploy: `sh deploy/deploy.sh` (`--secrets` after a token rotation). Way back: `run.sh back` on the server.
+- Tests: `npm --prefix server test`; every tool end to end: `node admin/test-tools.mjs`; one call: `node admin/call.mjs media_search '{"query":"dog"}'`.
+- Who asked what: `sql(site: "mcp", query: "SELECT * FROM audit_log ORDER BY at DESC LIMIT 100")`.

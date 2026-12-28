@@ -18,9 +18,10 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
+import { setting } from './local.mjs';
 
 const TXT = process.env.MCP_KEYS_TXT || 'D:/lucid-ops/migration/env/mcp-team-keys.txt';
-const BOX = process.env.MCP_BOX || 'root@100.114.175.100';
+const BOX = setting('MCP_BOX');
 const SSH_KEY = process.env.MCP_BOX_SSH_KEY || path.join(os.homedir(), '.ssh', 'lucid-box');
 const REMOTE = '/opt/lucid-mcp/data/keys.json';
 const URL_ = 'https://mcp.159.195.252.107.nip.io/mcp';

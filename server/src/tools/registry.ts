@@ -13,6 +13,10 @@ export interface ToolOut {
   data: unknown;
   /** rows returned, for the audit log */
   rows?: number;
+  /** pictures the caller's Claude should see */
+  images?: { mime: string; data: Buffer }[];
+  /** our own signed, ending download links: added after the redaction, which would mask them */
+  links?: string[];
 }
 
 export interface ToolDef<S extends ZodRawShape> {
@@ -23,6 +27,8 @@ export interface ToolDef<S extends ZodRawShape> {
   run: (args: z.objectOutputType<S, z.ZodTypeAny>, ctx: Ctx) => Promise<ToolOut>;
   /** false for the only tool that writes anything (ask_agent opens a bus thread) */
   readOnly?: boolean;
+  /** shown only to the people this returns true for */
+  gate?: (person: string) => boolean;
 }
 
 export const ALL: ToolDef<any>[] = [];
@@ -37,7 +43,7 @@ function countRows(d: unknown): number | undefined {
   return undefined;
 }
 
-async function audit(person: string, name: string, args: unknown, ok: boolean, rows: number | undefined, ms: number, error: string | undefined, ip: string) {
+export async function audit(person: string, name: string, args: unknown, ok: boolean, rows: number | undefined, ms: number, error: string | undefined, ip: string) {
   const summary = redactString(JSON.stringify(redact(args) ?? {})).slice(0, 4000); // long enough to re-run a logged SQL query in an audit
   await appQuery('INSERT INTO audit_log (person, tool, args, ok, row_count, ms, error, ip) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)',
     [person, name, summary, ok, rows ?? null, ms, error ? error.slice(0, 500) : null, ip]).catch((e) => console.error(`[audit] write failed: ${e.message}`));
@@ -46,6 +52,7 @@ async function audit(person: string, name: string, args: unknown, ok: boolean, r
 
 export function registerAll(server: McpServer, ctx: Ctx): void {
   for (const def of ALL) {
+    if (def.gate && !def.gate(ctx.person)) continue;
     server.registerTool(def.name, {
       title: def.title,
       description: def.description,
@@ -67,7 +74,8 @@ export function registerAll(server: McpServer, ctx: Ctx): void {
         }
         const rows = out.rows ?? countRows(out.data);
         await audit(ctx.person, def.name, args, true, rows, Date.now() - t0, undefined, ctx.ip);
-        return { content: [{ type: 'text', text }] };
+        if (out.links?.length) text += '\n' + out.links.join('\n');
+        return { content: [{ type: 'text', text }, ...(out.images || []).map((i) => ({ type: 'image', mimeType: i.mime, data: i.data.toString('base64') }))] };
       } catch (e) {
         const msg = redactString((e as Error).message || String(e));
         await audit(ctx.person, def.name, args, false, 0, Date.now() - t0, msg, ctx.ip);
